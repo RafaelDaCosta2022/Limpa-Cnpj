@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Limpador de CNPJ - Expressão da Natureza</title>
+    <style>
+        /* Estilo Bonito e Moderno */
+        :root {
+            --primary-color: #f59e0b; /* Cor Mel */
+            --primary-hover: #d97706;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --success-color: #10b981;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #6b7280;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            box-sizing: border-box; /* Garante que padding não estoure a largura */
+            transition: border-color 0.3s;
+            font-family: monospace;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .clean-display {
+            background-color: #fffbeb;
+            border: 2px dashed var(--primary-color);
+            color: var(--primary-hover);
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            letter-spacing: 2px;
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: monospace;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-copy {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 6px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-copy:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-copy:active {
+            transform: translateY(0);
+        }
+
+        /* Notificação Toast */
+        .status-msg {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            height: 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            color: var(--success-color);
+            font-weight: bold;
+        }
+
+        .status-msg.show {
+            opacity: 1;
+        }
+
+        .pulse {
+            animation: pulse-animation 0.5s ease-in-out;
+        }
+
+        @keyframes pulse-animation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .badge {
+            background: #fee2e2;
+            color: #991b1b;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🍯 Limpa CNPJ Rápido</h1>
+
+        <div class="input-group">
+            <label>Colar CNPJ do Sintegra <span id="new-badge" class="badge">NOVO DETECTADO</span></label>
+            <input type="text" id="rawInput" placeholder="Ex: 12.345.678/0001-90" oninput="processInput()">
+        </div>
+
+        <label>CNPJ Limpo (Apenas Números)</label>
+        <div class="clean-display" id="cleanDisplay">...</div>
+
+        <button class="btn btn-copy" onclick="copyClean()">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+            COPIAR NÚMERO LIMPO
+        </button>
+
+        <div id="statusMsg" class="status-msg">Copiado com sucesso!</div>
+    </div>
+
+    <script>
+        const rawInput = document.getElementById('rawInput');
+        const cleanDisplay = document.getElementById('cleanDisplay');
+        const statusMsg = document.getElementById('statusMsg');
+        const newBadge = document.getElementById('new-badge');
+        let lastClipboardContent = "";
+
+        // 1. Função principal: Limpa o texto
+        function processInput() {
+            const original = rawInput.value;
+            // Regex: Remove tudo que NÃO for número (\D)
+            const clean = original.replace(/\D/g, '');
+            
+            cleanDisplay.textContent = clean || "...";
+            
+            // Se o campo estiver vazio
+            if (!clean) {
+                cleanDisplay.style.color = "#ccc";
+            } else {
+                cleanDisplay.style.color = "var(--primary-hover)";
+            }
+        }
+
+        // 2. Copiar para a área de transferência
+        function copyClean() {
+            const cleanText = cleanDisplay.textContent;
+            
+            if (cleanText === "..." || cleanText === "") return;
+
+            navigator.clipboard.writeText(cleanText).then(() => {
+                // Feedback Visual
+                statusMsg.textContent = "Copiado! Pronto para colar no sistema.";
+                statusMsg.classList.add('show');
+                
+                // Animação no botão
+                const btn = document.querySelector('.btn-copy');
+                btn.style.backgroundColor = "var(--success-color)";
+                btn.innerHTML = "✓ COPIADO!";
+                
+                setTimeout(() => {
+                    statusMsg.classList.remove('show');
+                    btn.style.backgroundColor = "var(--primary-color)";
+                    btn.innerHTML = `
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                    COPIAR NÚMERO LIMPO`;
+                }, 2000);
+            });
+        }
+
+        // 3. Tenta ler a área de transferência quando a janela ganha foco
+        window.addEventListener('focus', async () => {
+            try {
+                const text = await navigator.clipboard.readText();
+                
+                // Só atualiza se for diferente do último e se tiver números
+                if (text !== lastClipboardContent && /\d/.test(text)) {
+                    // Se for um texto muito longo (provavelmente não é CNPJ), ignora
+                    if (text.length > 30) return;
+
+                    rawInput.value = text;
+                    lastClipboardContent = text;
+                    processInput();
+                    
+                    // Avisa que mudou
+                    newBadge.style.display = "inline-block";
+                    setTimeout(() => newBadge.style.display = "none", 3000);
+                    
+                    // Feedback sonoro ou visual (Pulsar container)
+                    document.querySelector('.container').classList.add('pulse');
+                    setTimeout(() => document.querySelector('.container').classList.remove('pulse'), 500);
+                }
+            } catch (err) {
+                // Navegador bloqueou a leitura automática (comum por segurança)
+                console.log('Permissão de leitura automática negada. Use Ctrl+V.');
+            }
+        });
+
+        // Suporte extra para Colar manualmente (Ctrl+V)
+        window.addEventListener('paste', (event) => {
+            setTimeout(processInput, 10); // Pequeno delay para o input preencher
+        });
+
+    </script>
+</body>
+</html>
